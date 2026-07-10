@@ -1,0 +1,27 @@
+# Local Obsidian state
+.obsidian/
+
+# Soft-deleted Obsidian files
+.trash/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Operating-system files
+.DS_Store
+**/.DS_Store
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Generated pipeline dashboard (build artifact — regenerate with tools/pipeline_board.py)
+tools/dashboard.html
