@@ -4,10 +4,11 @@ One baseline resume, forked per application. Never edit the baseline for a speci
 
 ## Workflow
 
-1. Maintain a single **baseline resume** — the honest, current, general-purpose version.
-2. For each application, **fork a copy** named `[company]-[role].md` (or a link to wherever the document lives — Google Docs, PDF, etc.).
-3. Tailor it using the company file's **Resume Notes** section: mirror the job description's language, reorder bullets for relevance, cut what doesn't serve this role.
-4. Record the tailored version in the company file's `resume_ref` frontmatter — every application should trace to exactly the resume it used.
+1. Maintain a single **baseline resume** - the honest, current, general-purpose version.
+2. Generate a manifest before editing: `python3 tools/job_search_os.py resume-manifest --company "Acme Robotics" --write`.
+3. For each application, **fork a copy** named `[company]-[role].md` or link to wherever the document lives, such as Google Docs, PDF, or another document tool.
+4. Tailor it using the company file's **Resume Notes** section: mirror the job description's language, reorder bullets for relevance, cut what doesn't serve this role.
+5. Record the tailored version in the company file's `resume_ref` frontmatter. Every application should trace to exactly the resume it used.
 
 ## Why the indirection
 

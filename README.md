@@ -14,6 +14,32 @@ Three ideas carry the whole system:
 2. **The pipeline is a status board, not a database.** `PIPELINE.md` is a single Markdown table with one row per active track: status, last contact, next action, due date. Closed tracks move to a `## Closed` section so the live table only ever shows open work. It is glanceable in any editor and trivially parseable by tools.
 3. **Agents follow written protocols.** `AGENTS.md` tells any AI agent how to log a conversation, update the pipeline, surface overdue follow-ups, and close out a track — so every agent session leaves the system more organized, not less.
 
+## Automation Layer
+
+The repository includes a dependency-free automation layer that keeps the Markdown system auditable:
+
+```bash
+python3 tools/job_search_os.py check
+python3 tools/job_search_os.py pipeline --write
+python3 tools/job_search_os.py report --write
+python3 tools/job_search_os.py resume-manifest --company "Acme Robotics" --write
+python3 tools/job_search_os.py application-draft --company "Acme Robotics" --write
+```
+
+It adds the CareerOps-inspired capabilities this template is meant to demonstrate:
+
+- opportunity scoring with a visible 10-dimension rubric;
+- pipeline generation from company frontmatter;
+- duplicate, metadata, and pipeline-drift checks;
+- optional posting URL liveness checks;
+- follow-up and open-loop reporting;
+- funnel analytics by status and source;
+- ATS/posting scan ranking without submitting applications;
+- resume edit manifests that preserve your preferred external document renderer;
+- review-only application drafts grounded in the story bank.
+
+The generated `job-search-os-report.md`, resume manifests, and application drafts are safe sample artifacts when run against the fictional data in this public template.
+
 ## The Pipeline Dashboard
 
 The repository ships with a visual dashboard that renders `PIPELINE.md` as a Kanban board in your browser:
@@ -51,6 +77,7 @@ job-search-os/
 ├── Interview Prep/        # Story bank and question prep that work across companies
 ├── Resumes/               # Baseline + tailored resume tracking
 └── tools/
+    ├── job_search_os.py   # Checks, scoring, generated pipeline, reports, draft manifests
     └── pipeline_board.py  # Generates the visual pipeline dashboard
 ```
 
@@ -58,15 +85,15 @@ job-search-os/
 
 ### Log a conversation
 
-After any call, email, or interview, tell your agent what happened. It appends a dated entry to the company's Conversation Log, extracts follow-ups as checkboxes with owners and due dates, updates the frontmatter (`last_contact`, `next_action`, `next_action_date`), and refreshes the company's row in `PIPELINE.md`.
+After any call, email, or interview, tell your agent what happened. It appends a dated entry to the company's Conversation Log, extracts follow-ups as checkboxes with owners and due dates, updates the frontmatter (`last_contact`, `next_action`, `next_action_date`), and refreshes the generated `PIPELINE.md`.
 
 ### Surface follow-ups
 
-Ask "what are my job search follow-ups?" The agent scans every company file for open checkboxes and overdue `next_action_date`s, groups them by company, and flags anything that has gone quiet. The dashboard's stale and overdue badges show the same signals visually.
+Ask "what are my job search follow-ups?" The agent scans every company file for open checkboxes and overdue `next_action_date`s, groups them by company, and flags anything that has gone quiet. `python3 tools/job_search_os.py report --write` creates the same view as Markdown.
 
 ### Tailor a resume
 
-Keep one baseline resume and fork a copy per company. `Resumes/README.md` describes the naming convention and how the tailored version is linked from the company file's `resume_ref` frontmatter, so every application records exactly which resume it used.
+Keep one baseline resume and fork a copy per company. `python3 tools/job_search_os.py resume-manifest --company "Acme Robotics" --write` creates a reviewable edit manifest before you touch the final resume document. `Resumes/README.md` describes the naming convention and how the tailored version is linked from the company file's `resume_ref` frontmatter.
 
 ### Close out a track
 
@@ -80,6 +107,7 @@ When a company rejects, ghosts, or you withdraw: set the company file's status, 
 - Follow-up discipline is the whole game — the system exists to make dropped loops visible.
 - Dashboards are generated artifacts, never sources of truth.
 - Private data belongs only in a private instance.
+- Drafts are review-only. The tooling never sends messages or submits applications.
 
 ## Related
 
@@ -91,4 +119,4 @@ This work is licensed under [Creative Commons Attribution-NonCommercial-ShareAli
 
 You may share and adapt it with attribution for noncommercial purposes. Adaptations must use the same license.
 
-Copyright © 2026 Michael Fisher.
+Copyright © 2026 [Your Name].
