@@ -1,0 +1,124 @@
+name: Job Search Radar
+
+on:
+  schedule:
+    # 13:00 UTC = 06:00 Pacific (07:00 during PDT drift — GitHub cron is UTC
+    # and does not follow daylight saving). Weekdays only.
+    - cron: "0 13 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A slow run overlapping the next tick would double-append the seen-set.
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # No pip install step: Radar is standard-library only by design.
+
+      - name: Run Radar
+        id: radar
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -euo pipefail
+          TODAY="$(date -u +%F)"
+          echo "today=$TODAY" >> "$GITHUB_OUTPUT"
+          python3 tools/job_search_os.py radar collect \
+            --date "$TODAY" --score --limit 40 --write | tee /tmp/radar.log
+
+      - name: Commit the briefing
+        id: commit
+        run: |
+          set -uo pipefail
+          git config user.name "radar[bot]"
+          git config user.email "radar@users.noreply.github.com"
+
+          # This job can race any other push to main (a local commit, another
+          # workflow). Rebasing was the wrong tool: a conflict on the
+          # regenerated day record left the tree mid-rebase, and every retry
+          # then died on "unmerged files" instead of recovering.
+          #
+          # Rebuild-on-top instead. It cannot conflict, because we know how each
+          # file should resolve:
+          #   - briefing / inbox / candidates are regenerated wholesale -> ours wins
+          #   - the seen-set is append-only -> union, remote first so the
+          #     earliest first_seen date survives
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/Radar"
+          cp -R "Radar/." "$STAGE/Radar/" 2>/dev/null || true
+          cp data/radar-seen.tsv "$STAGE/seen.tsv" 2>/dev/null || true
+          cp data/radar-candidates.json "$STAGE/candidates.json" 2>/dev/null || true
+
+          changed=false
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+
+            mkdir -p "Radar" data
+            cp -R "$STAGE/Radar/." "Radar/" 2>/dev/null || true
+            cp "$STAGE/candidates.json" data/radar-candidates.json 2>/dev/null || true
+            if [ -f "$STAGE/seen.tsv" ]; then
+              touch data/radar-seen.tsv
+              cat data/radar-seen.tsv "$STAGE/seen.tsv" \
+                | awk -F'\t' 'NF && !seen[$1]++' > "$STAGE/merged.tsv"
+              mv "$STAGE/merged.tsv" data/radar-seen.tsv
+            fi
+
+            git add "Radar" data/radar-seen.tsv data/radar-candidates.json
+            if git diff --cached --quiet; then
+              echo "No new roles today; nothing to commit."
+              break
+            fi
+
+            git commit -m "radar: briefing for ${{ steps.radar.outputs.today }}"
+            if git push origin HEAD:main; then
+              changed=true
+              break
+            fi
+            echo "push attempt $attempt lost the race; rebuilding on the new head"
+            sleep 10
+          done
+
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [ "$changed" = "false" ] && [ "$attempt" = "3" ] && ! git diff --quiet HEAD origin/main; then
+            echo "::error::could not push after 3 attempts"
+            exit 1
+          fi
+
+      # Best-effort: a Telegram failure must not fail the run. The committed
+      # briefing is the durable record; the push is a convenience.
+      - name: Notify Telegram
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TODAY: ${{ steps.radar.outputs.today }}
+        run: |
+          set -uo pipefail
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+            echo "Telegram secrets not set; skipping notification."
+            exit 0
+          fi
+          URL="https://github.com/${GITHUB_REPOSITORY}/blob/main/Radar/${TODAY}.md"
+          MESSAGE="$(python3 tools/job_search_os.py radar notify --date "$TODAY" --url "$URL")"
+          curl -sS --max-time 30 \
+            -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${TELEGRAM_CHAT_ID}" \
+            -d "disable_web_page_preview=true" \
+            --data-urlencode "text=${MESSAGE}" \
+            || echo "Telegram send failed; briefing is still committed."

@@ -2,7 +2,13 @@
 
 A Markdown-based operating system for running a job search — designed for both humans and AI agents.
 
-A serious job search is a pipeline-management problem: a dozen or more companies at different stages, each with its own recruiter, conversation history, follow-up clock, tailored resume, and next action. Most of that state lives in scattered emails, browser tabs, and memory — which is exactly where it gets dropped. Job Search OS keeps all of it in plain Markdown files that you can read in any editor, browse as an Obsidian vault, and hand to any AI agent as a shared source of truth.
+A serious job search has two halves, and most tools only handle one.
+
+The **outbound** half is pipeline management: a dozen companies at different stages, each with its own recruiter, conversation history, follow-up clock, tailored resume, and next action. Most of that state lives in scattered emails, browser tabs, and memory — which is exactly where it gets dropped.
+
+The **inbound** half is where opportunities come from. Left alone it is accidental: a recruiter emails, a job alert fires, you happen to be browsing. Roles you would have wanted are simply never seen, and the funnel quietly narrows to whatever inbound produces.
+
+Job Search OS covers both. **Radar** scans public job boards every day and hands you a ranked, reasoned review queue. The **pipeline** takes it from there. All of it is plain Markdown you can read in any editor, browse as an Obsidian vault, and hand to any AI agent as a shared source of truth.
 
 This repository is a public starter template. **It contains only fictional placeholder content.** A real job search involves recruiter names, compensation data, and interview details — keep your copy in a **private** repository.
 
@@ -13,6 +19,30 @@ Three ideas carry the whole system:
 1. **One file per company is the source of truth.** Everything about a company lives in `Companies/[Company].md`: role details, contacts, the full conversation log, follow-ups, resume notes, and a status history. Nothing about a company is stored anywhere else — so neither you nor an agent ever has to reconcile conflicting copies.
 2. **The pipeline is a status board, not a database.** `PIPELINE.md` is a single Markdown table with one row per active track: status, last contact, next action, due date. Closed tracks move to a `## Closed` section so the live table only ever shows open work. It is glanceable in any editor and trivially parseable by tools.
 3. **Agents follow written protocols.** `AGENTS.md` tells any AI agent how to log a conversation, update the pipeline, surface overdue follow-ups, and close out a track — so every agent session leaves the system more organized, not less.
+4. **Discovery is a daily job, not a mood.** Radar scans public job boards on a schedule and writes a ranked record you triage in a couple of minutes, so which opportunities you see stops depending on who happened to email you.
+
+## The Full Loop
+
+```text
+  RADAR (inbound)                        PIPELINE (outbound)
+  ─────────────────                      ───────────────────
+  public ATS boards                      Companies/*.md
+        ↓  scan daily                          ↓
+  title + location filter                 PIPELINE.md (generated)
+        ↓  seen-set dedupe                     ↓
+  score vs the 10-dimension rubric        follow-up + report sweeps
+        ↓                                      ↓
+  Radar/YYYY-MM-DD.md   ──you tick──▶     resume fork  ──▶  you apply
+     (ranked, with reasoning)  Promote
+```
+
+One rubric spans both halves. Radar scores a posting on the same ten dimensions
+`job_search_os.py` scores a company record on, so a discovered role and a
+hand-entered one are directly comparable and a promoted role carries its score
+across without translation.
+
+**Nothing is automated past the point where judgment matters.** Radar finds and
+ranks; you decide; the tooling drafts. It never submits an application.
 
 ## Automation Layer
 
@@ -39,6 +69,84 @@ It adds the CareerOps-inspired capabilities this template is meant to demonstrat
 - review-only application drafts grounded in the story bank.
 
 The generated `job-search-os-report.md`, resume manifests, and application drafts are safe sample artifacts when run against the fictional data in this public template.
+
+## Radar — the inbound half
+
+Radar scans a configured list of company job boards every day, keeps only roles
+matching your targets, scores what's new, and writes a dated Markdown record you
+triage with checkboxes.
+
+```bash
+python3 tools/job_search_os.py radar verify                       # check every board resolves
+python3 tools/job_search_os.py radar collect --dry-run            # preview; creates nothing
+python3 tools/job_search_os.py radar collect --write              # write today's record
+python3 tools/job_search_os.py radar collect --score --write      # add model reasoning
+python3 tools/job_search_os.py radar process --write              # act on ticked boxes
+```
+
+### How it stays free and unblocked
+
+Every source is a **public, unauthenticated ATS endpoint** — Greenhouse, Ashby,
+Lever, and Workday. No API keys, no proxies, no scraping, and no LinkedIn, whose
+terms prohibit automated access and whose postings mostly originate from these
+same boards anyway. Collection, filtering, and deduplication cost nothing.
+
+### Configuration
+
+Everything personal lives in **`radar.config.yml`**: work authorization, location
+tiers, role families, exclusions, the company list, and the scoring model chain.
+No location or job title is hardcoded anywhere in the code.
+
+Location scoring is remote-first by default and encodes something worth stating
+plainly: a posting reading *"Canada (Remote)"* means remote **within** Canada and
+still requires local work rights. It is scored below a domestic on-site role
+rather than as remote, and flagged 🛂, so the queue never implies a role is more
+reachable than it is. Postings that explicitly offer visa sponsorship get a bonus
+and a different callout.
+
+### Scoring
+
+Radar always produces a deterministic keyword score. Set `OPENROUTER_API_KEY` and
+it additionally scores each new role with a model against the same ten rubric
+dimensions, writing a short rationale per role — which is what makes the record
+reviewable in two minutes instead of twenty.
+
+The model chain is tried in order and falls back to the deterministic score if
+every model fails, so a bad model day degrades the record but never fails the run.
+`location_fit` is always computed deterministically and the model's value
+discarded: it encodes work authorization the model cannot know.
+
+Treat model rationale as a directional read, not a citable claim. Free models
+confabulate specifics; the posting link is one click away.
+
+### Triage
+
+Each day's record is a scannable table linking down to a block per role with its
+score, per-dimension reasoning, and two checkboxes:
+
+```markdown
+- [ ] Promote `greenhouse:Acme:12345`
+- [ ] Dismiss `greenhouse:Acme:12345`
+```
+
+Ticking a box does nothing on its own — markdown checkboxes are inert. `radar
+process --write` reads them, acts, and rewrites each handled line as plain text
+so a second run finds nothing to do. Promoting writes a `Companies/*.md` file
+that passes `check` with zero errors, regenerates `PIPELINE.md`, and produces a
+resume manifest.
+
+**There is no rolling inbox — per-day records are the queue.** An earlier design
+kept both, and the inbox was regenerated each run, so un-actioned roles silently
+vanished: exactly the failure it existed to prevent. Day records give the same
+queue plus the daily delta, and miss a day and its file is still there with live
+checkboxes.
+
+### Running it daily
+
+`.github/workflows/radar.yml` runs Radar on a weekday cron, commits the record,
+and optionally posts a short digest to Telegram. It installs nothing — Radar is
+standard-library only. Set `OPENROUTER_API_KEY`, and `TELEGRAM_BOT_TOKEN` plus
+`TELEGRAM_CHAT_ID` if you want the push.
 
 ## The Pipeline Dashboard
 
@@ -73,15 +181,31 @@ job-search-os/
 ├── AGENTS.md              # Agent protocols: logging, pipeline upkeep, follow-ups
 ├── GOALS.md               # Target roles, positioning, and priority rules
 ├── PIPELINE.md            # Live status board — every active track at a glance
+├── radar.config.yml       # Radar's only config: geography, roles, boards, models
 ├── Companies/             # One file per company: the source of truth
+├── Radar/                 # One dated record per scan — the inbound review queue
 ├── Interview Prep/        # Story bank and question prep that work across companies
-├── Resumes/               # Baseline + tailored resume tracking
+├── Resumes/               # Baselines, fork specs, and tailored resume tracking
+├── data/                  # Radar state: the seen-set and the candidate store
+├── .github/workflows/     # Daily Radar run
 └── tools/
-    ├── job_search_os.py   # Checks, scoring, generated pipeline, reports, draft manifests
-    └── pipeline_board.py  # Generates the visual pipeline dashboard
+    ├── job_search_os.py   # One CLI entry point for everything below
+    ├── pipeline_board.py  # Generates the visual pipeline dashboard
+    ├── resume_fork.py     # Forks a baseline resume via the Google Docs API
+    └── radar/             # Providers, filters, scoring, triage
 ```
 
+`data/radar-seen.tsv` is what stops a role reappearing every day, so it must
+persist between runs — commit it, or the queue repeats itself.
+
 ## Core Workflows
+
+### Triage the day's roles
+
+Open the newest file in `Radar/`, scan the table, click through to a role, and tick
+**Promote** or **Dismiss**. Then `python3 tools/job_search_os.py radar process --write`
+(or ask your agent to process the day). Promoting creates the company file, updates the
+pipeline, and writes a resume manifest — from there it is an ordinary track.
 
 ### Log a conversation
 
@@ -93,7 +217,9 @@ Ask "what are my job search follow-ups?" The agent scans every company file for 
 
 ### Tailor a resume
 
-Keep one baseline resume and fork a copy per company. `python3 tools/job_search_os.py resume-manifest --company "Acme Robotics" --write` creates a reviewable edit manifest before you touch the final resume document. `Resumes/README.md` describes the naming convention and how the tailored version is linked from the company file's `resume_ref` frontmatter.
+Keep a baseline per track and fork a copy per company. `python3 tools/job_search_os.py resume-manifest --company "Acme Robotics" --write` creates a reviewable edit manifest before you touch the final document.
+
+If your baselines live in Google Docs, `resume-fork` does the fork itself — copying the baseline so every style survives, then swapping text with the Docs API and verifying each replacement changed exactly one occurrence. `Resumes/README.md` covers the spec format, credentials, and why this is safer than driving Find & Replace by hand.
 
 ### Close out a track
 
@@ -108,6 +234,8 @@ When a company rejects, ghosts, or you withdraw: set the company file's status, 
 - Dashboards are generated artifacts, never sources of truth.
 - Private data belongs only in a private instance.
 - Drafts are review-only. The tooling never sends messages or submits applications.
+- Discovery is deterministic first. Filtering and deduplication are free and reproducible; a model only ever sees what survived, and never overrides a fact it cannot know.
+- Every automated edit is verified. A step that silently did nothing is the failure mode worth engineering against, so the tooling checks its own work and aborts loudly.
 
 ## Related
 

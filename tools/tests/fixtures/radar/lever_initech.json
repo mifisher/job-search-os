@@ -1,0 +1,47 @@
+[
+ {
+  "id": "l0",
+  "text": "Product Manager, Platform",
+  "categories": {
+   "location": "Remote - US"
+  },
+  "hostedUrl": "https://jobs.lever.co/initech/l0",
+  "descriptionPlain": "Product Manager, Platform at Initech."
+ },
+ {
+  "id": "l1",
+  "text": "Director of Product",
+  "categories": {
+   "location": "Los Angeles, CA"
+  },
+  "hostedUrl": "https://jobs.lever.co/initech/l1",
+  "descriptionPlain": "Director of Product at Initech."
+ },
+ {
+  "id": "l2",
+  "text": "Data Engineer",
+  "categories": {
+   "location": "Remote - US"
+  },
+  "hostedUrl": "https://jobs.lever.co/initech/l2",
+  "descriptionPlain": "Data Engineer at Initech."
+ },
+ {
+  "id": "l3",
+  "text": "Senior Product Manager",
+  "categories": {
+   "location": "Atlanta, GA"
+  },
+  "hostedUrl": "https://jobs.lever.co/initech/l3",
+  "descriptionPlain": "Senior Product Manager at Initech."
+ },
+ {
+  "id": "l4",
+  "text": "Transformation Lead",
+  "categories": {
+   "location": "London, UK"
+  },
+  "hostedUrl": "https://jobs.lever.co/initech/l4",
+  "descriptionPlain": "Transformation Lead at Initech."
+ }
+]

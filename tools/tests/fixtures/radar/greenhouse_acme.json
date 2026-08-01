@@ -1,0 +1,54 @@
+{
+ "jobs": [
+  {
+   "id": 1000,
+   "title": "Principal Product Manager",
+   "location": {
+    "name": "Remote - US"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/1000",
+   "updated_at": "2026-03-01T00:00:00Z",
+   "content": "&lt;p&gt;About the role&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Principal Product Manager at Acme Robotics.&amp;nbsp;Build things.&lt;/li&gt;&lt;/ul&gt;"
+  },
+  {
+   "id": 1001,
+   "title": "Forward Deployed Engineer",
+   "location": {
+    "name": "San Francisco, CA"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/1001",
+   "updated_at": "2026-03-01T00:00:00Z",
+   "content": "&lt;p&gt;About the role&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Forward Deployed Engineer at Acme Robotics.&amp;nbsp;Build things.&lt;/li&gt;&lt;/ul&gt;"
+  },
+  {
+   "id": 1002,
+   "title": "Backend Engineer",
+   "location": {
+    "name": "Remote - US"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/1002",
+   "updated_at": "2026-03-01T00:00:00Z",
+   "content": "&lt;p&gt;About the role&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Backend Engineer at Acme Robotics.&amp;nbsp;Build things.&lt;/li&gt;&lt;/ul&gt;"
+  },
+  {
+   "id": 1003,
+   "title": "Head of Product",
+   "location": {
+    "name": "New York, NY"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/1003",
+   "updated_at": "2026-03-01T00:00:00Z",
+   "content": "&lt;p&gt;About the role&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Head of Product at Acme Robotics.&amp;nbsp;Build things.&lt;/li&gt;&lt;/ul&gt;"
+  },
+  {
+   "id": 1004,
+   "title": "Product Manager Intern",
+   "location": {
+    "name": "Remote - US"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/1004",
+   "updated_at": "2026-03-01T00:00:00Z",
+   "content": "&lt;p&gt;About the role&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Product Manager Intern at Acme Robotics.&amp;nbsp;Build things.&lt;/li&gt;&lt;/ul&gt;"
+  }
+ ]
+}

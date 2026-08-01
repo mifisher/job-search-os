@@ -1,0 +1,44 @@
+{
+ "jobs": [
+  {
+   "id": "a0",
+   "title": "Staff Product Manager",
+   "location": "Remote - US",
+   "jobUrl": "https://jobs.ashbyhq.com/globex/a0",
+   "publishedAt": "2026-03-01T00:00:00Z",
+   "descriptionPlain": "Staff Product Manager at Globex. Own the roadmap."
+  },
+  {
+   "id": "a1",
+   "title": "AI Deployment Manager",
+   "location": "Singapore",
+   "jobUrl": "https://jobs.ashbyhq.com/globex/a1",
+   "publishedAt": "2026-03-01T00:00:00Z",
+   "descriptionPlain": "AI Deployment Manager at Globex. Own the roadmap."
+  },
+  {
+   "id": "a2",
+   "title": "Senior Product Manager, Growth",
+   "location": "Chicago, IL",
+   "jobUrl": "https://jobs.ashbyhq.com/globex/a2",
+   "publishedAt": "2026-03-01T00:00:00Z",
+   "descriptionPlain": "Senior Product Manager, Growth at Globex. Own the roadmap."
+  },
+  {
+   "id": "a3",
+   "title": "Solutions Architect",
+   "location": "Remote - US",
+   "jobUrl": "https://jobs.ashbyhq.com/globex/a3",
+   "publishedAt": "2026-03-01T00:00:00Z",
+   "descriptionPlain": "Solutions Architect at Globex. Own the roadmap."
+  },
+  {
+   "id": "a4",
+   "title": "Applied AI Solutions Architect",
+   "location": "Remote - US",
+   "jobUrl": "https://jobs.ashbyhq.com/globex/a4",
+   "publishedAt": "2026-03-01T00:00:00Z",
+   "descriptionPlain": "Applied AI Solutions Architect at Globex. Own the roadmap."
+  }
+ ]
+}

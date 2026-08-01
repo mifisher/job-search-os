@@ -1,0 +1,16 @@
+{
+  "baseline": "B",
+  "company": "Acme Robotics",
+  "role": "Senior Product Manager",
+  "month": "March 2026",
+  "replacements": [
+    {
+      "find": "Paste a sentence copied exactly from your baseline resume here.",
+      "replace": "The tailored version of that sentence."
+    },
+    {
+      "find": "A skills-line fragment from the baseline",
+      "replace": "The tailored skills fragment"
+    }
+  ]
+}

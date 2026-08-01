@@ -203,6 +203,15 @@ def extract_followups(markdown: str) -> list[FollowUp]:
     return followups
 
 
+# The rubric dimensions, named once so Radar scores the same ten things a
+# hand-entered company record does and the two stay directly comparable.
+DIMENSION_NAMES = (
+    "requirement_proof_match", "narrative_fit", "level_fit", "comp_fit",
+    "location_fit", "interview_probability", "trajectory",
+    "posting_legitimacy", "urgency", "warm_contact_strength",
+)
+
+
 def score_opportunity(company: CompanyRecord) -> ScoreResult:
     text = company.text.lower()
     dimensions = {
@@ -390,7 +399,156 @@ def main(argv: Sequence[str] | None = None) -> int:
         for item in rank_postings(_read_postings(args.postings)):
             sys.stdout.write(f"{item.score.total:03d} {item.score.recommendation.upper()} {item.posting.company} | {item.posting.title} | {item.posting.url}\n")
         return 0
+    if args.command == "radar":
+        return _run_radar(args, root, run_date)
+    if args.command == "resume-fork":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import resume_fork
+
+        argv_fork = ["--spec", str(args.spec), "--repo-root", str(root)]
+        argv_fork += ["--folder-id", args.folder_id] if args.folder_id else []
+        argv_fork += ["--dry-run"] if args.dry_run else ["--write"]
+        return resume_fork.main(argv_fork)
     raise ValueError(args.command)
+
+
+def _run_radar(args: argparse.Namespace, root: Path, run_date: str) -> int:
+    """Radar subcommands. Imported lazily so the rest of the CLI never pays for them."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from radar.config import ConfigError, enabled_companies, load_config
+
+    try:
+        config = load_config(root)
+    except ConfigError as error:
+        sys.stderr.write(f"ERROR radar: {error}\n")
+        return 1
+
+    if args.radar_command == "verify":
+        from radar.providers import fetch_company
+
+        dead = []
+        entries = enabled_companies(config)
+        for entry in entries:
+            count = len(fetch_company(entry))
+            sys.stdout.write(
+                f"{'ok  ' if count else 'DEAD'} {entry['name']:<24} "
+                f"{entry['ats']}:{entry['slug']}  {count}\n")
+            if not count:
+                dead.append(entry["name"])
+        sys.stdout.write(f"\n{len(entries) - len(dead)}/{len(entries)} boards live\n")
+        if dead:
+            sys.stderr.write(f"ERROR radar: dead boards: {', '.join(dead)}\n")
+            return 1
+        return 0
+
+    if args.radar_command in {"promote", "dismiss"}:
+        from radar.promote import PromoteError, dismiss, find_by_company, promote
+
+        key = args.key
+        if not key:
+            if not args.company:
+                sys.stderr.write("ERROR radar: pass --key or --company\n")
+                return 1
+            matches = find_by_company(root, args.company)
+            if not matches:
+                sys.stderr.write(f"ERROR radar: nothing in the store matches {args.company!r}\n")
+                return 1
+            if len(matches) > 1:
+                sys.stderr.write(
+                    f"ERROR radar: {args.company!r} matches {len(matches)} roles — be specific:\n")
+                for candidate in matches:
+                    sys.stderr.write(
+                        f"  {candidate.score}  {candidate.posting.company} — "
+                        f"{candidate.posting.title}  `{candidate.posting.key}`\n")
+                return 1
+            key = matches[0].posting.key
+        try:
+            if args.radar_command == "promote":
+                path = promote(root, key, today=run_date)
+                sys.stdout.write(
+                    f"radar: created {path.relative_to(root)}\n"
+                    f"radar: PIPELINE.md regenerated, resume manifest written\n")
+            else:
+                sys.stdout.write(f"radar: dismissed {dismiss(root, key, today=run_date)}\n")
+        except PromoteError as error:
+            sys.stderr.write(f"ERROR radar {args.radar_command}: {error}\n")
+            return 1
+        return 0
+
+    if args.radar_command == "process":
+        from radar.decisions import RADAR_RELATIVE, dedupe, find_decisions
+        from radar.promote import process_decisions
+
+        if not args.write:
+            pending = dedupe(find_decisions(root / RADAR_RELATIVE))
+            if not pending:
+                sys.stdout.write("radar: no ticked Promote/Dismiss boxes found\n")
+                return 0
+            for decision in pending:
+                sys.stdout.write(
+                    f"  would {decision.action}: {decision.key}  ({decision.path.name})\n")
+            sys.stdout.write(f"radar: {len(pending)} pending — rerun with --write to apply\n")
+            return 0
+
+        summary = process_decisions(root, today=run_date)
+        for label in summary["promoted"]:
+            sys.stdout.write(f"radar: promoted {label}\n")
+        for label in summary["dismissed"]:
+            sys.stdout.write(f"radar: dismissed {label}\n")
+        for problem in summary["failed"]:
+            sys.stderr.write(f"ERROR radar process: {problem}\n")
+        if not any(summary.values()):
+            sys.stdout.write("radar: no ticked Promote/Dismiss boxes found\n")
+        return 1 if summary["failed"] else 0
+
+    if args.radar_command == "notify":
+        from radar.briefing import render_telegram
+        from radar.store import STORE_RELATIVE, load_candidates
+
+        day_path = root / "Radar" / f"{run_date}.md"
+        if not day_path.exists():
+            sys.stdout.write(f"Radar {run_date}: no new roles today.\n")
+            return 0
+        today_keys = set(re.findall(r"`([a-z]+:[^`]+)`", day_path.read_text(encoding="utf-8")))
+        todays = [c for c in load_candidates(root / STORE_RELATIVE)
+                  if c.posting.key in today_keys]
+        sys.stdout.write(render_telegram(todays, today=run_date, day_url=args.url) + "\n")
+        return 0
+
+    from radar.briefing import render_day
+    from radar.collect import collect
+
+    candidates = collect(root, today=run_date, record=bool(args.write), config=config)
+
+    if getattr(args, "score", False) and candidates:
+        import os
+
+        from radar.scoring import load_context, score_candidates
+
+        api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+        if not api_key:
+            sys.stderr.write(
+                "ERROR radar: --score needs OPENROUTER_API_KEY. "
+                "Candidates keep their deterministic scores.\n")
+        else:
+            limit = args.limit if args.limit is not None else config.limit
+            candidates = score_candidates(
+                candidates, load_context(root, config.context_files), api_key,
+                limit=limit, models=tuple(config.models) or None,
+                time_budget=config.time_budget)
+            scored = sum(1 for c in candidates if c.scored_by != "deterministic")
+            sys.stdout.write(f"radar: model-scored {scored}/{min(limit, len(candidates))}\n")
+
+    exit_code = _write_or_check(
+        root / "Radar" / f"{run_date}.md", render_day(candidates, today=run_date), args)
+
+    if args.write:
+        from radar.store import STORE_RELATIVE, merge_candidates
+
+        merge_candidates(root / STORE_RELATIVE, candidates, today=run_date)
+
+    sys.stdout.write(f"radar: {len(candidates)} new candidates\n")
+    return exit_code
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -413,6 +571,47 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     draft = subparsers.add_parser("application-draft")
     draft.add_argument("--company", required=True)
     _add_write_flags(draft)
+    radar_parser = subparsers.add_parser(
+        "radar", help="Inbound discovery across public ATS job boards.")
+    radar_sub = radar_parser.add_subparsers(dest="radar_command", required=True)
+
+    radar_collect = radar_sub.add_parser("collect", help="Scan the company universe for new roles.")
+    radar_collect.add_argument("--date", dest="subcommand_date")
+    radar_collect.add_argument("--score", action="store_true",
+                               help="Score with a model (needs OPENROUTER_API_KEY).")
+    radar_collect.add_argument("--limit", type=int, default=None,
+                               help="Max candidates to model-score. Defaults to the config value.")
+    _add_write_flags(radar_collect)
+
+    radar_sub.add_parser("verify", help="Check every configured board still returns postings.")
+
+    radar_notify = radar_sub.add_parser("notify", help="Print a short digest of the day's record.")
+    radar_notify.add_argument("--date", dest="subcommand_date")
+    radar_notify.add_argument("--url", default="", help="Link to the day's record.")
+
+    radar_promote = radar_sub.add_parser("promote", help="Create a Companies/ file from a candidate.")
+    radar_promote.add_argument("--key", help="Posting key, e.g. greenhouse:Acme:1")
+    radar_promote.add_argument("--company", help="Company or role text; resolved against the store.")
+    radar_promote.add_argument("--date", dest="subcommand_date")
+
+    radar_dismiss = radar_sub.add_parser("dismiss", help="Drop a candidate without creating a file.")
+    radar_dismiss.add_argument("--key")
+    radar_dismiss.add_argument("--company")
+    radar_dismiss.add_argument("--date", dest="subcommand_date")
+
+    radar_process = radar_sub.add_parser(
+        "process", help="Act on ticked Promote/Dismiss boxes in the day records.")
+    radar_process.add_argument("--date", dest="subcommand_date")
+    radar_process.add_argument("--write", action="store_true", help="Apply (otherwise dry-run).")
+
+    fork_parser = subparsers.add_parser(
+        "resume-fork", help="Fork a baseline resume into a tailored Google Doc.")
+    fork_parser.add_argument("--spec", type=Path, required=True, help="Path to the JSON fork spec.")
+    fork_parser.add_argument("--folder-id", default=None, help="Drive folder for the copy.")
+    fork_group = fork_parser.add_mutually_exclusive_group(required=True)
+    fork_group.add_argument("--dry-run", action="store_true", help="Validate only; create nothing.")
+    fork_group.add_argument("--write", action="store_true", help="Create and edit the doc.")
+
     ats = subparsers.add_parser("ats-scan")
     ats.add_argument("--postings", type=Path, required=True)
     return parser.parse_args(argv)

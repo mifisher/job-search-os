@@ -25,3 +25,8 @@ __pycache__/
 
 # Generated pipeline dashboard (build artifact — regenerate with tools/pipeline_board.py)
 tools/dashboard.html
+
+# Radar runtime state — commit these if you want history, ignore if not.
+# The seen-set MUST persist between runs or roles resurface every day.
+# data/radar-seen.tsv
+# data/radar-candidates.json

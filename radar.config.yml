@@ -1,0 +1,189 @@
+# Radar configuration — edit this file to make Radar yours.
+#
+# Radar is the inbound half of Job Search OS: it scans public ATS job boards
+# every day, filters to roles you'd actually want, scores them, and writes a
+# ranked review record you triage with checkboxes.
+#
+# Everything personal lives here. The code reads this file; nothing about your
+# target roles, geography, or work authorization is hardcoded.
+#
+# Format: a small YAML subset — `key:` followed by `- item` lines, nested one
+# level. No anchors, no inline objects except in `companies`. Parsed by
+# tools/radar/config.py with no third-party dependencies.
+
+# ─────────────────────────────────────────────────────────────────────
+# WORK AUTHORIZATION
+# ─────────────────────────────────────────────────────────────────────
+# Where you can work without sponsorship. Roles outside this are still
+# surfaced, but scored lower and flagged, so you can see them without being
+# misled about how reachable they are.
+work_authorization:
+  - United States
+
+# ─────────────────────────────────────────────────────────────────────
+# LOCATIONS
+# ─────────────────────────────────────────────────────────────────────
+# Radar scores location on a 0-10 tier. The ordering below encodes a
+# remote-first preference: a remote role you can legally take outranks an
+# on-site role in your home city. Flip home_metro above remote_scope if you
+# would rather be in an office.
+#
+# Anything matching none of these scores 0 and is filtered out entirely.
+locations:
+
+  # Tier 10 — remote, scoped somewhere you can work (or globally remote).
+  # These keywords are matched against the posting's location string
+  # alongside the word "remote".
+  remote_scope:
+    - US
+    - U.S.
+    - USA
+    - United States
+
+  # Tier 8 — your home metro, on-site or hybrid. No relocation required.
+  home_metro:
+    - Los Angeles
+    - Santa Monica
+
+  # Tier 6 — other domestic metros you would relocate to.
+  relocation_metros:
+    - Chicago
+    - Atlanta
+
+  # Tier 4 (remote) / Tier 3 (on-site) — places you would consider but
+  # cannot work in without sponsorship. A posting saying "Canada (Remote)"
+  # means remote *within* Canada and still needs local work rights, which is
+  # why it scores below a domestic on-site role rather than as remote.
+  international:
+    - Canada
+    - Vancouver
+    - British Columbia
+    - Australia
+    - Sydney
+    - Melbourne
+    - Singapore
+
+# ─────────────────────────────────────────────────────────────────────
+# ROLE FAMILIES
+# ─────────────────────────────────────────────────────────────────────
+# Each family maps matching titles to a resume baseline, so a promoted role
+# already knows which resume to fork. Families are evaluated top to bottom;
+# the first match wins, so put the more specific family first.
+#
+# `requires_context` guards broad titles: the title must ALSO contain one of
+# the context terms. Without it, "Implementation Manager" matches every
+# generic change-management role and floods the queue.
+role_families:
+
+  - name: ai_deployment
+    resume_baseline: A
+    titles:
+      - forward deployed
+      - forward-deployed
+      - deployment lead
+      - deployment manager
+      - deployment engineer
+      - deployment architect
+      - deployment strategist
+      - ai deployment
+      - applied ai
+    guarded_titles:
+      - solutions architect
+      - solutions engineer
+      - implementation manager
+      - implementation consultant
+      - transformation lead
+      - transformation director
+      - adoption lead
+      - adoption manager
+      - enablement lead
+      - enablement manager
+    requires_context:
+      - ai
+      - genai
+      - generative ai
+      - agent
+      - agentic
+      - llm
+      - machine learning
+
+  - name: product
+    resume_baseline: B
+    titles:
+      - principal product manager
+      - staff product manager
+      - senior product manager
+      - group product manager
+      - lead product manager
+      - director of product
+      - director, product
+      - head of product
+      - vp product
+      - vice president, product
+      - product manager
+
+# Titles to reject outright, checked before any family match.
+exclude_titles:
+  - intern
+  - internship
+  - new grad
+  - university
+  - apprentice
+  - working student
+  - part-time
+  - associate product manager
+
+# ─────────────────────────────────────────────────────────────────────
+# SCORING (optional)
+# ─────────────────────────────────────────────────────────────────────
+# Radar always produces a deterministic keyword score. If you set an
+# OPENROUTER_API_KEY, it will additionally score each new role with a model
+# against the same 10 rubric dimensions and write a short rationale.
+#
+# The chain is tried in order; the first model returning valid JSON wins. If
+# all fail, the deterministic score stands and the record says so — a bad
+# model day degrades the briefing, it never fails the run.
+scoring:
+  models:
+    - nvidia/nemotron-3-super-120b-a12b:free
+    - openai/gpt-oss-20b:free
+    - nvidia/nemotron-3-ultra-550b-a55b:free
+  # Files describing your background, read once per run and sent as context.
+  # Paths are relative to the repository root.
+  context_files:
+    - Resumes/README.md
+    - Interview Prep/story-bank.md
+  # Cap on model calls per run. Free tiers are rate limited; the rest of the
+  # candidates keep their deterministic score and still appear.
+  limit: 40
+  # Wall-clock ceiling in seconds. Free-model latency is not something you
+  # control, and the failure mode is slowness rather than errors.
+  time_budget: 900
+
+# ─────────────────────────────────────────────────────────────────────
+# COMPANY UNIVERSE
+# ─────────────────────────────────────────────────────────────────────
+# The boards Radar scans. Every entry uses a public, unauthenticated ATS
+# endpoint — no API keys, no scraping, no LinkedIn.
+#
+# Find the slug in the careers URL:
+#   job-boards.greenhouse.io/SLUG          -> ats: greenhouse
+#   jobs.ashbyhq.com/SLUG                  -> ats: ashby
+#   jobs.lever.co/SLUG                     -> ats: lever
+#   SLUG.wdN.myworkdayjobs.com/SITE        -> ats: workday, pod: wdN, site: SITE
+#
+# Verify every entry before trusting it — a wrong slug returns nothing and
+# looks identical to a company with no open roles:
+#   python3 tools/job_search_os.py radar verify
+#
+# The list below is a starter set of well-known public boards. Replace it
+# with the companies you actually care about.
+companies:
+  - {name: Anthropic, ats: greenhouse, slug: anthropic, enabled: true}
+  - {name: OpenAI, ats: ashby, slug: openai, enabled: true}
+  - {name: Databricks, ats: greenhouse, slug: databricks, enabled: true}
+  - {name: Stripe, ats: greenhouse, slug: stripe, enabled: true}
+  - {name: Figma, ats: greenhouse, slug: figma, enabled: true}
+  - {name: Notion, ats: ashby, slug: notion, enabled: true}
+  - {name: Linear, ats: ashby, slug: linear, enabled: true}
+  - {name: Spotify, ats: lever, slug: spotify, enabled: true}

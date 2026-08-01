@@ -1,0 +1,50 @@
+{
+ "total": 5,
+ "jobPostings": [
+  {
+   "title": "Senior Product Manager",
+   "locationsText": "Remote - US",
+   "externalPath": "/job/US/Senior-Product-Manager_JR1000",
+   "bulletFields": [
+    "JR1000"
+   ],
+   "postedOn": "Posted Today"
+  },
+  {
+   "title": "Principal Product Manager",
+   "locationsText": "Chicago, IL",
+   "externalPath": "/job/US/Principal-Product-Manager_JR1001",
+   "bulletFields": [
+    "JR1001"
+   ],
+   "postedOn": "Posted Today"
+  },
+  {
+   "title": "Software Engineer",
+   "locationsText": "Remote - US",
+   "externalPath": "/job/US/Software-Engineer_JR1002",
+   "bulletFields": [
+    "JR1002"
+   ],
+   "postedOn": "Posted Today"
+  },
+  {
+   "title": "Head of Product",
+   "locationsText": "Remote - US",
+   "externalPath": "/job/US/Head-of-Product_JR1003",
+   "bulletFields": [
+    "JR1003"
+   ],
+   "postedOn": "Posted Today"
+  },
+  {
+   "title": "AI Adoption Lead",
+   "locationsText": "Remote - US",
+   "externalPath": "/job/US/AI-Adoption-Lead_JR1004",
+   "bulletFields": [
+    "JR1004"
+   ],
+   "postedOn": "Posted Today"
+  }
+ ]
+}
