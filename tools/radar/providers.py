@@ -4,8 +4,8 @@ Every endpoint here is public and needs no credentials. Parsing is kept
 separate from fetching so tests run against recorded fixtures with no network
 access.
 
-Provider logic is ported from ~/coding-projects/career-ops/providers/*.mjs,
-including its hostname-allowlist approach to SSRF.
+Each provider validates the hostname before requesting, so a malformed
+config entry cannot turn this into an SSRF primitive.
 """
 
 from __future__ import annotations
