@@ -167,10 +167,35 @@ The board is read-only by design: the Markdown stays the single source of truth,
 
 1. Click **Use this template** on GitHub and create a new **private** repository.
 2. Clone it and open the folder in your editor (or as an Obsidian vault).
-3. Replace the fictional example in `Companies/` with your first real company file, using the template in `AGENTS.md`.
-4. Update `PIPELINE.md` so the table reflects your actual tracks.
-5. Personalize `GOALS.md` with your target roles, positioning, and priority rules.
-6. Point your AI agent at the repo and say:
+3. Run setup:
+
+   ```bash
+   python3 setup.py
+   ```
+
+   It asks what roles you're after, where you can work, which companies to watch, and
+   how you want scoring configured, then writes `radar.config.yml`, seeds `GOALS.md`,
+   and clears out the fictional example data. Nothing is written until you confirm,
+   and re-running it is safe. You can skip it and edit `radar.config.yml` by hand.
+
+4. Check every board resolves. A wrong slug returns nothing and looks exactly like a
+   company with no open roles, so this step is worth doing before you trust an empty
+   result:
+
+   ```bash
+   python3 tools/job_search_os.py radar verify
+   ```
+
+5. Preview your first scan without writing anything:
+
+   ```bash
+   python3 tools/job_search_os.py radar collect --dry-run
+   ```
+
+6. Fill in the **Positioning** section of `GOALS.md`. Radar sends it to the scoring
+   model as context, so concrete beats aspirational.
+
+7. Point your AI agent at the repo and say:
 
    > Read AGENTS.md completely, then look at PIPELINE.md and tell me my most urgent follow-ups.
 
@@ -178,6 +203,7 @@ The board is read-only by design: the Markdown stays the single source of truth,
 
 ```text
 job-search-os/
+├── setup.py               # Interactive first-run setup
 ├── AGENTS.md              # Agent protocols: logging, pipeline upkeep, follow-ups
 ├── GOALS.md               # Target roles, positioning, and priority rules
 ├── PIPELINE.md            # Live status board — every active track at a glance
