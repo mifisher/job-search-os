@@ -247,6 +247,8 @@ Keep a baseline per track and fork a copy per company. `python3 tools/job_search
 
 If your baselines live in Google Docs, `resume-fork` does the fork itself — copying the baseline so every style survives, then swapping text with the Docs API and verifying each replacement changed exactly one occurrence. `Resumes/README.md` covers the spec format, credentials, and why this is safer than driving Find & Replace by hand.
 
+For an agent workflow that maps the job description to verified candidate evidence, proposes each material change for approval, and checks the rendered result, use the companion [Generate Resume skill](https://github.com/mifisher/generate-resume). Job Search OS owns role and pipeline state; Generate Resume owns the evidence-backed resume transformation. The skill writes the final document link or path back to the company record's `resume_ref`, then Job Search OS regenerates the pipeline.
+
 ### Close out a track
 
 When a company rejects, ghosts, or you withdraw: set the company file's status, add a Status Log entry with the outcome, and move the pipeline row to the `## Closed` section. History is preserved; the live board stays clean.
@@ -266,6 +268,8 @@ When a company rejects, ghosts, or you withdraw: set the company file's status, 
 ## Related
 
 Job Search OS is a companion to [Personal OS](https://github.com/mifisher/personal-os), a general-purpose Markdown knowledge system for humans and AI agents. They share the same philosophy: shared context, durable memory, and auditable workflows. Run them separately or drop this structure into a Personal OS vault as a subsystem.
+
+[Generate Resume](https://github.com/mifisher/generate-resume) is the optional resume-tailoring companion. It can run independently with any baseline and evidence bank, or consume the company context and resume manifest produced here.
 
 ## License
 

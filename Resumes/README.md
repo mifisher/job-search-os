@@ -2,6 +2,24 @@
 
 Baseline resumes, forked per application. Never edit a baseline for a specific company.
 
+## Optional Generate Resume skill
+
+The public [Generate Resume skill](https://github.com/mifisher/generate-resume) turns a Job Search OS resume manifest into an evidence-backed, role-specific resume fork. It adds three safeguards around the document step: every material claim must trace to candidate-approved evidence, the candidate reviews the proposed changes before a document is created, and page count or formatting is verified from the rendered output when tools permit.
+
+The two projects remain independent:
+
+- Job Search OS owns discovery, the company record, the pipeline, and the initial edit manifest.
+- Generate Resume owns requirement-to-evidence mapping, candidate approval, document creation, and rendered-output verification.
+- The final resume link or path returns to the company file's `resume_ref`; `PIPELINE.md` remains a generated view.
+
+Suggested agent prompt:
+
+```text
+Read AGENTS.md, GOALS.md, Companies/<Company>.md, and the generated resume manifest. Then use $generate-resume with my private baseline and evidence bank. Show me the change manifest before creating a document. After I approve and the output is verified, update resume_ref and regenerate PIPELINE.md.
+```
+
+Keep real resumes, evidence banks, recruiter information, and tailored variants in your private instance. Neither project submits applications.
+
 ## Workflow
 
 1. Maintain one or more **baseline resumes** — honest, current, general-purpose. Register each under [Active Versions](#active-versions) below.
