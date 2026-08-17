@@ -1,10 +1,23 @@
 name: Job Search Radar
 
+# Manual only in this template. The schedule is commented out rather than
+# deleted because this file is the reference implementation you copy into your
+# private instance — uncomment it there.
+#
+# It ran on a schedule here once, and the result is the reason it no longer
+# does: a public repository committing its own scan output every weekday
+# publishes the boards you watch, the roles you were shown, and the model's
+# reasoning about your fit for them. With the placeholder company slugs in
+# radar.config.yml it now finds nothing, so all it would commit is one empty
+# day record per weekday — clutter instead of disclosure, but still not
+# something a template should be doing to itself.
+#
+# Run it by hand from the Actions tab to see it work end to end.
 on:
-  schedule:
-    # 13:00 UTC = 06:00 Pacific (07:00 during PDT drift — GitHub cron is UTC
-    # and does not follow daylight saving). Weekdays only.
-    - cron: "0 13 * * 1-5"
+  # schedule:
+  #   # 13:00 UTC = 06:00 Pacific (07:00 during PDT drift — GitHub cron is UTC
+  #   # and does not follow daylight saving). Weekdays only.
+  #   - cron: "0 13 * * 1-5"
   workflow_dispatch:
 
 permissions:

@@ -191,6 +191,17 @@ and optionally posts a short digest to Telegram. It installs nothing — Radar i
 standard-library only. Set `OPENROUTER_API_KEY`, and `TELEGRAM_BOT_TOKEN` plus
 `TELEGRAM_CHAT_ID` if you want the push.
 
+**The cron is commented out in this template** — the workflow is manual-only
+here, and you uncomment the schedule in your private instance. Run it from the
+Actions tab to watch it work end to end.
+
+This is worth doing deliberately rather than by default. The workflow commits
+its own output back to the repository, so on a **public** repo a daily run
+publishes which boards you watch, which roles you were shown, and the model's
+written assessment of your fit for each one. None of that is secret
+individually; together it is a detailed picture of your job search, accumulating
+on a schedule, under your name. Enable the cron where the repository is private.
+
 ## The Pipeline Dashboard
 
 The repository ships with a visual dashboard that renders `PIPELINE.md` as a Kanban board in your browser:
