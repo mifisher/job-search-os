@@ -40,9 +40,9 @@ def candidate(location="Remote - US", score=50, location_fit=10):
 
 class ParseResponseTests(unittest.TestCase):
     def test_parses_a_bare_object(self):
-        dims, rationale = parse_response(payload())
-        self.assertEqual(set(dims), set(MODEL_OWNED_DIMENSIONS))
-        self.assertEqual(len(rationale), 2)
+        parsed = parse_response(payload())
+        self.assertEqual(set(parsed.dimensions), set(MODEL_OWNED_DIMENSIONS))
+        self.assertEqual(len(parsed.rationale), 2)
 
     def test_parses_a_fenced_block(self):
         self.assertIsNotNone(parse_response(f"```json\n{payload()}\n```"))

@@ -56,7 +56,7 @@ class BriefingTests(unittest.TestCase):
         self.assertNotIn("Confirm work authorization", output)
 
     def test_us_role_has_no_visa_flag(self):
-        output = render_day([candidate(70, location="Chicago, IL")], today="2026-07-29")
+        output = render_day([candidate(70, location="Denver, CO")], today="2026-07-29")
         self.assertNotIn("🛂", output)
         self.assertNotIn("work authorization", output.lower())
 

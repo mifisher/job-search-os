@@ -37,8 +37,8 @@ def config():
     return RadarConfig(
         work_authorization=["United States"],
         remote_scope=["US", "United States"],
-        home_metro=["Los Angeles"],
-        relocation_metros=["Chicago"],
+        home_metro=["Seattle"],
+        relocation_metros=["Denver"],
         international=["Singapore", "Australia"],
         families=[
             RoleFamily(name="ai_deployment", resume_baseline="A",
@@ -72,7 +72,7 @@ class DeterministicScoreTests(unittest.TestCase):
 
     def test_remote_outscores_home_which_outscores_international(self):
         _, remote, _ = deterministic_score(posting(location="Remote - US"), self.filters)
-        _, home, _ = deterministic_score(posting(location="Los Angeles, CA"), self.filters)
+        _, home, _ = deterministic_score(posting(location="Seattle, CA"), self.filters)
         _, intl, _ = deterministic_score(posting(location="Singapore"), self.filters)
         self.assertGreater(remote["location_fit"], home["location_fit"])
         self.assertGreater(home["location_fit"], intl["location_fit"])
@@ -189,7 +189,7 @@ class CollectTests(unittest.TestCase):
             posting("1", "Product Manager", "Singapore"),
             posting("2", "Head of Product", "Remote - US",
                     description="AI agent platform, enterprise growth, analytics"),
-            posting("3", "Senior Product Manager", "Chicago, IL"),
+            posting("3", "Senior Product Manager", "Denver, CO"),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             found = collect(self._repo(tmp), today="2026-03-01",

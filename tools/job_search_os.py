@@ -219,7 +219,7 @@ def score_opportunity(company: CompanyRecord) -> ScoreResult:
         "narrative_fit": _keyword_score(text, ("platform", "adoption", "activation", "retention", "workflow", "operations", "growth")),
         "level_fit": _level_score(company.role.lower()),
         "comp_fit": _comp_score(text),
-        "location_fit": _keyword_score(text, ("remote", "hybrid", "onsite", "us", "new york", "san francisco", "los angeles")),
+        "location_fit": _keyword_score(text, ("remote", "hybrid", "onsite", "us")),
         "interview_probability": _interview_probability_score(company),
         "trajectory": _keyword_score(text, ("growth", "series", "ai", "genai", "platform", "0-to-1", "scale")),
         "posting_legitimacy": _legitimacy_score(company),
@@ -531,13 +531,28 @@ def _run_radar(args: argparse.Namespace, root: Path, run_date: str) -> int:
                 "ERROR radar: --score needs OPENROUTER_API_KEY. "
                 "Candidates keep their deterministic scores.\n")
         else:
+            from radar.integrity import load_ledger
+
             limit = args.limit if args.limit is not None else config.limit
+            ledger = load_ledger(config.evidence)
             candidates = score_candidates(
                 candidates, load_context(root, config.context_files), api_key,
                 limit=limit, models=tuple(config.models) or None,
-                time_budget=config.time_budget)
+                time_budget=config.time_budget, ledger=ledger)
+            scoreable = [c for c in candidates
+                         if not c.quarantine_reason and not c.collapsed_into]
             scored = sum(1 for c in candidates if c.scored_by != "deterministic")
-            sys.stdout.write(f"radar: model-scored {scored}/{min(limit, len(candidates))}\n")
+            sys.stdout.write(f"radar: model-scored {scored}/{min(limit, len(scoreable))}\n")
+            if ledger.enabled:
+                rejects = sum(c.attribution_rejects for c in candidates)
+                flagged = sum(1 for c in candidates if c.review_flags)
+                sys.stdout.write(
+                    f"radar: {rejects} response(s) rejected for attribution, "
+                    f"{flagged} flagged for review\n")
+            else:
+                sys.stderr.write(
+                    "WARNING radar: no `scoring.evidence` ledger configured — "
+                    "career claims in rationales are unchecked.\n")
 
     exit_code = _write_or_check(
         root / "Radar" / f"{run_date}.md", render_day(candidates, today=run_date), args)

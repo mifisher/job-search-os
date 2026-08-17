@@ -119,6 +119,49 @@ discarded: it encodes work authorization the model cannot know.
 Treat model rationale as a directional read, not a citable claim. Free models
 confabulate specifics; the posting link is one click away.
 
+### Integrity gates
+
+Three checks run on the record you actually read, not on a function's return
+value. Every one of them exists because a fully green unit suite shipped the bug
+anyway.
+
+**Attribution.** Models rarely invent an employer. They take a real one from
+your background and pair it with an achievement that belongs to a different one
+— "proven experience deploying ML at *\<somewhere you worked for six weeks\>*" —
+written fluently enough to read as evidence. No allowlist of company names
+catches that, because the company name is right; the pairing is wrong.
+
+So the scorer must emit a structured `evidence` array of employer-and-claim
+pairs beside its prose, and every pair is checked against the `scoring.evidence`
+ledger in `radar.config.yml`. Prose naming an employer without declaring a claim
+for it is rejected too, since that is the obvious way around the check. A
+violation is treated like a parse failure: the run advances to the next model in
+the chain, which is a free reroll. Leave the ledger out and scoring runs
+unchecked, exactly as before.
+
+An employer listed with no claims can be named as somewhere you worked but never
+cited as proof — useful for a role too short to have delivered anything you would
+defend in an interview.
+
+**Metadata.** Boards return placeholder employers: Adzuna sends the literal
+string `UNAVAILABLE` when a listing hides its company. Those postings are held
+before scoring, listed separately, and refused by `promote` — otherwise the
+tracker gains a company file named `UNAVAILABLE.md` and treats it as real
+forever.
+
+**Duplicates.** The seen-set keys on `ats:company:job_id`, which cannot tell
+that "Globex Corporation, N.A.", "G.L.O.B.E.X.", and "Globex" are one employer
+posting one role three times. Identity is rebuilt from the normalized name and
+the destination URL. Company matching is deliberately loose and will also fold a
+parent into a subsidiary, so the surviving row lists every key it absorbed and
+the folded copies stay promotable.
+
+A fourth check is advisory: a rationale that flatly denies evidence your ledger
+holds ("no documented ML work") raises a review flag in the day record without
+changing the score. Whether that denial is wrong or is a fair statement about a
+specific posting's bar is a judgment call, and a rule strict enough to catch it
+also fails rationales that name a real gap well.
+
 ### Triage
 
 Each day's record is a scannable table linking down to a block per role with its
@@ -207,9 +250,10 @@ job-search-os/
 ├── AGENTS.md              # Agent protocols: logging, pipeline upkeep, follow-ups
 ├── GOALS.md               # Target roles, positioning, and priority rules
 ├── PIPELINE.md            # Live status board — every active track at a glance
-├── radar.config.yml       # Radar's only config: geography, roles, boards, models
+├── radar.config.yml       # Radar's only config: geography, roles, boards, evidence ledger
 ├── Companies/             # One file per company: the source of truth
 ├── Radar/                 # One dated record per scan — the inbound review queue
+│                          #   (ships with one example day; delete it after your first run)
 ├── Interview Prep/        # Story bank and question prep that work across companies
 ├── Resumes/               # Baselines, fork specs, and tailored resume tracking
 ├── data/                  # Radar state: the seen-set and the candidate store
@@ -218,7 +262,7 @@ job-search-os/
     ├── job_search_os.py   # One CLI entry point for everything below
     ├── pipeline_board.py  # Generates the visual pipeline dashboard
     ├── resume_fork.py     # Forks a baseline resume via the Google Docs API
-    └── radar/             # Providers, filters, scoring, triage
+    └── radar/             # Providers, filters, scoring, integrity gates, triage
 ```
 
 `data/radar-seen.tsv` is what stops a role reappearing every day, so it must

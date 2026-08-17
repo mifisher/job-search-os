@@ -16,6 +16,7 @@ from pathlib import Path
 
 from radar.config import RadarConfig, enabled_companies, load_config
 from radar.filters import Filters
+from radar.integrity import collapse_duplicates, metadata_defect
 from radar.models import Candidate, Posting
 from radar.providers import DESCRIPTION_FETCHERS, fetch_company
 from radar.seen import filter_unseen, load_seen, record_seen
@@ -175,6 +176,18 @@ def collect(
             sponsors=sponsors,
             requires_visa=filters.requires_visa(posting.location),
             resume_baseline=config.baseline_for(family),
+            quarantine_reason=metadata_defect(posting) or "",
         ))
     candidates.sort(key=lambda c: (-(c.score or 0), c.posting.company, c.posting.title))
-    return candidates
+
+    # Collapse last, on the sorted set, so the surviving copy is the best-scored
+    # one. The seen-set cannot do this job: it keys on ats:company:job_id, and a
+    # board that lists one role under three spellings of its employer produces
+    # three keys that never collide.
+    kept, dropped = collapse_duplicates(candidates)
+    for duplicate in dropped:
+        duplicate.candidate.collapsed_into = duplicate.kept_key
+    # Losers stay in the run so the store keeps them and `promote --key` still
+    # resolves one. Only the briefing hides them, which keeps a wrong collapse
+    # a display decision rather than data loss.
+    return kept + [d.candidate for d in dropped]

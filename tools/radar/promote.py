@@ -178,6 +178,15 @@ def promote(vault_root: Path, key: str, today: str) -> Path:
             f"or check the key in the Radar/ day records."
         )
 
+    # A quarantined role has no resolved employer, so promoting it would file a
+    # pipeline entry under a placeholder name that the tracker then treats as a
+    # real company for the rest of its life.
+    if candidate.quarantine_reason:
+        raise PromoteError(
+            f"{key} is held for metadata review: {candidate.quarantine_reason}. "
+            f"Resolve the posting by hand and add the company file yourself."
+        )
+
     destination = vault_root / COMPANIES_RELATIVE / company_filename(candidate.posting.company)
     if destination.exists():
         raise PromoteError(

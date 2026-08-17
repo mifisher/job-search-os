@@ -42,3 +42,16 @@ class Candidate:
     sponsors: bool = False
     requires_visa: bool = False
     scored_by: str = "deterministic"
+    # Set by the gates in radar/integrity.py. A quarantined candidate never
+    # reaches the model; the rest record what happened once it got there, so
+    # the briefing can show why a rationale is thinner or more suspect than it
+    # looks rather than presenting every score as equally earned.
+    quarantine_reason: str = ""
+    review_flags: tuple[str, ...] = ()
+    attribution_rejects: int = 0
+    # Keys of postings folded into this one, and — on the copies that lost —
+    # the key they folded into. Company matching is deliberately loose, so a
+    # wrong collapse has to stay visible and recoverable rather than silently
+    # hiding a role.
+    duplicate_keys: tuple[str, ...] = ()
+    collapsed_into: str = ""
