@@ -7,9 +7,15 @@
 # Everything personal lives here. The code reads this file; nothing about your
 # target roles, geography, or work authorization is hardcoded.
 #
+# EVERY VALUE BELOW IS FICTIONAL EXAMPLE DATA. The geography, role families,
+# employers, and company boards are placeholders chosen to show the shape of a
+# working config — they are not a real job search, and the company slugs do not
+# resolve. Replace all of them before your first run, then check your work:
+#   python3 tools/job_search_os.py radar verify
+#
 # Format: a small YAML subset — `key:` followed by `- item` lines, nested one
-# level. No anchors, no inline objects except in `companies`. Parsed by
-# tools/radar/config.py with no third-party dependencies.
+# level. No anchors, no inline objects except in `companies` and `evidence`.
+# Parsed by tools/radar/config.py with no third-party dependencies.
 
 # ─────────────────────────────────────────────────────────────────────
 # WORK AUTHORIZATION
@@ -42,13 +48,13 @@ locations:
 
   # Tier 8 — your home metro, on-site or hybrid. No relocation required.
   home_metro:
-    - Los Angeles
-    - Santa Monica
+    - Seattle
+    - Bellevue
 
   # Tier 6 — other domestic metros you would relocate to.
   relocation_metros:
-    - Chicago
-    - Atlanta
+    - Denver
+    - Austin
 
   # Tier 4 (remote) / Tier 3 (on-site) — places you would consider but
   # cannot work in without sponsorship. A posting saying "Canada (Remote)"
@@ -75,18 +81,13 @@ locations:
 # generic change-management role and floods the queue.
 role_families:
 
-  - name: ai_deployment
+  - name: platform
     resume_baseline: A
     titles:
-      - forward deployed
-      - forward-deployed
-      - deployment lead
-      - deployment manager
-      - deployment engineer
-      - deployment architect
-      - deployment strategist
-      - ai deployment
-      - applied ai
+      - platform product manager
+      - infrastructure product manager
+      - developer platform manager
+      - technical product manager
     guarded_titles:
       - solutions architect
       - solutions engineer
@@ -99,13 +100,11 @@ role_families:
       - enablement lead
       - enablement manager
     requires_context:
-      - ai
-      - genai
-      - generative ai
-      - agent
-      - agentic
-      - llm
-      - machine learning
+      - platform
+      - infrastructure
+      - developer
+      - api
+      - data
 
   - name: product
     resume_baseline: B
@@ -160,6 +159,55 @@ scoring:
   # control, and the failure mode is slowness rather than errors.
   time_budget: 900
 
+  # ───────────────────────────────────────────────────────────────────
+  # EVIDENCE LEDGER
+  # ───────────────────────────────────────────────────────────────────
+  # The only career facts the scorer may assert about you.
+  #
+  # Models do not usually invent employers. They take a real employer from your
+  # background and pair it with an achievement that belongs to a different one
+  # — "proven experience deploying ML at <somewhere you worked briefly>" — and
+  # they write it fluently enough to read as evidence. A list of allowed
+  # company names cannot catch that, because the company name is correct. The
+  # pairing is what is wrong.
+  #
+  # So the scorer must emit a structured `evidence` array of employer-and-claim
+  # pairs alongside its prose, and every pair is checked here. A violation is
+  # treated like a parse failure: the run advances to the next model in the
+  # chain, which is a free reroll. Prose that names an employer without
+  # declaring a claim for it is rejected too, since that is the obvious way
+  # around the check.
+  #
+  # An employer with no claims is meaningful, not unfinished: nothing may be
+  # attributed to it. Use that for somewhere you worked too briefly to have
+  # delivered anything you would defend in an interview.
+  #
+  # Leave this section out entirely and model scoring runs unchecked, exactly
+  # as it did before. Everything below is fictional example data.
+  evidence:
+    # The claim vocabulary. The scorer may only emit these names.
+    claims:
+      - {name: ai_ml, label: AI or ML product delivery and evaluation}
+      - {name: platform, label: platform or infrastructure ownership}
+      - {name: data_platform, label: data platform or query-system ownership}
+      - {name: people_leadership, label: managing reports or owning hiring}
+      - {name: ux_research, label: UX design and user research}
+      - {name: growth_lifecycle, label: activation and retention ownership}
+      - {name: fintech, label: payments or financial-services product work}
+
+    # `aliases` and `claims` are |-separated because an inline value cannot
+    # contain a comma. Aliases should cover every way a model might spell the
+    # employer, including former names after an acquisition.
+    employers:
+      - {name: Vertex Systems, aliases: vertex|vertex systems, claims: platform|data_platform}
+      - {name: Lumen Retail, aliases: lumen|lumen retail, claims: growth_lifecycle|ux_research}
+      - {name: Harbor Analytics, aliases: harbor|harbor analytics, claims: ai_ml|data_platform}
+      - {name: Cobalt Software, aliases: cobalt|cobalt software, claims: platform|growth_lifecycle}
+      - {name: Northgate Bank, aliases: northgate|northgate bank, claims: fintech}
+      # Three months before a reorg ended the role. Real on a resume, and not
+      # proof of anything — so it licenses nothing.
+      - {name: Pinnacle Media, aliases: pinnacle|pinnacle media, claims: }
+
 # ─────────────────────────────────────────────────────────────────────
 # COMPANY UNIVERSE
 # ─────────────────────────────────────────────────────────────────────
@@ -176,14 +224,15 @@ scoring:
 # looks identical to a company with no open roles:
 #   python3 tools/job_search_os.py radar verify
 #
-# The list below is a starter set of well-known public boards. Replace it
-# with the companies you actually care about.
+# The entries below are FICTIONAL placeholders. Their slugs resolve to nothing,
+# which is deliberate — a starter list of real employers would be someone
+# else's target list, not yours, and leaving it in place would quietly scan the
+# wrong boards. Replace every line, then run `radar verify`: a wrong slug
+# returns nothing and looks exactly like a company with no open roles.
 companies:
-  - {name: Anthropic, ats: greenhouse, slug: anthropic, enabled: true}
-  - {name: OpenAI, ats: ashby, slug: openai, enabled: true}
-  - {name: Databricks, ats: greenhouse, slug: databricks, enabled: true}
-  - {name: Stripe, ats: greenhouse, slug: stripe, enabled: true}
-  - {name: Figma, ats: greenhouse, slug: figma, enabled: true}
-  - {name: Notion, ats: ashby, slug: notion, enabled: true}
-  - {name: Linear, ats: ashby, slug: linear, enabled: true}
-  - {name: Spotify, ats: lever, slug: spotify, enabled: true}
+  - {name: Acme Robotics, ats: greenhouse, slug: acmerobotics, enabled: true}
+  - {name: Globex, ats: ashby, slug: globex, enabled: true}
+  - {name: Initech, ats: lever, slug: initech, enabled: true}
+  - {name: Northwind Analytics, ats: greenhouse, slug: northwindanalytics, enabled: true}
+  - {name: Contoso Health, ats: ashby, slug: contosohealth, enabled: true}
+  - {name: Umbrella Corp, ats: workday, slug: umbrellacorp, pod: wd5, site: careers, enabled: true}

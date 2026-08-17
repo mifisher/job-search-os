@@ -38,11 +38,9 @@ def _anchor_link(candidate: Candidate, label: str) -> str:
 
 
 def _baseline_label(candidate: Candidate) -> str:
-    return (
-        "Version A (AI Deployment)"
-        if candidate.resume_baseline == "A"
-        else "Version B (Product Management)"
-    )
+    # Baselines are named by letter in radar.config.yml; the tracker decides
+    # what each letter means, so the label stays neutral here.
+    return f"Version {candidate.resume_baseline}" if candidate.resume_baseline else "unset"
 
 
 def _location_cell(candidate: Candidate) -> str:
@@ -65,8 +63,15 @@ def render_day(candidates: Sequence[Candidate], today: str) -> str:
         lines.append("No new roles matched today.")
         return "\n".join(lines) + "\n"
 
-    ranked = [c for c in candidates if (c.score or 0) >= FULL_BLOCK_FLOOR]
-    low = [c for c in candidates if (c.score or 0) < FULL_BLOCK_FLOOR]
+    # Quarantined roles are pulled out before ranking, and collapsed duplicates
+    # are hidden entirely. Showing either in the ranked table would restate the
+    # exact defect the gates exist to stop: a confident row for a posting whose
+    # employer never resolved, or the same role listed three times.
+    held = [c for c in candidates if c.quarantine_reason and not c.collapsed_into]
+    scoreable = [c for c in candidates
+                 if not c.quarantine_reason and not c.collapsed_into]
+    ranked = [c for c in scoreable if (c.score or 0) >= FULL_BLOCK_FLOOR]
+    low = [c for c in scoreable if (c.score or 0) < FULL_BLOCK_FLOOR]
 
     if ranked:
         lines.extend([
@@ -107,6 +112,29 @@ def render_day(candidates: Sequence[Candidate], today: str) -> str:
                 lines.extend(["**Why it scored this way:**", ""])
                 lines.extend(f"- {reason}" for reason in c.rationale)
                 lines.append("")
+            if c.review_flags:
+                lines.extend([
+                    "> ⚠️ **Check this rationale against your record before trusting it.** "
+                    "It denies evidence the ledger holds:",
+                    "",
+                ])
+                lines.extend(f"> - {flag}" for flag in c.review_flags)
+                lines.append("")
+            if c.duplicate_keys:
+                lines.extend([
+                    f"> 🔁 {len(c.duplicate_keys)} duplicate posting(s) folded into this row. "
+                    "Company matching is loose on purpose — if one of these is a "
+                    "different employer, promote it by key:",
+                    "",
+                ])
+                lines.extend(f"> - `{key}`" for key in c.duplicate_keys)
+                lines.append("")
+            if c.attribution_rejects:
+                lines.extend([
+                    f"> 🧾 {c.attribution_rejects} earlier model response(s) rejected for "
+                    "attributing work to the wrong employer. This is the first that passed.",
+                    "",
+                ])
             if c.dimensions:
                 lines.extend([
                     "**Dimensions:** "
@@ -134,12 +162,28 @@ def render_day(candidates: Sequence[Candidate], today: str) -> str:
             )
         lines.append("")
 
+    if held:
+        lines.extend([
+            f"## Held for metadata review ({len(held)})",
+            "",
+            "*Not scored. The posting is missing something a score would have to "
+            "assume. Resolve it by hand if the role looks worth it.*",
+            "",
+        ])
+        for c in held:
+            label = f"{c.posting.company or '(no company)'} — {c.posting.title or '(no title)'}"
+            link = f"[{label}]({c.posting.url})" if c.posting.url else label
+            lines.append(f"- {link} ({c.posting.location}) — **{c.quarantine_reason}**")
+        lines.append("")
+
     return "\n".join(lines).rstrip() + "\n"
 
 
 def render_telegram(candidates: Sequence[Candidate], today: str, day_url: str = "") -> str:
     """Short digest for the Telegram push. Detail lives in the day record."""
-    ranked = [c for c in candidates if (c.score or 0) >= FULL_BLOCK_FLOOR]
+    ranked = [c for c in candidates
+              if (c.score or 0) >= FULL_BLOCK_FLOOR
+              and not c.quarantine_reason and not c.collapsed_into]
     if not ranked:
         return f"Radar {today}: no new roles today."
 

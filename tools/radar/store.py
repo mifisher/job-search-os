@@ -38,6 +38,13 @@ def _candidate_to_dict(candidate: Candidate) -> dict:
         "resume_baseline": candidate.resume_baseline,
         "sponsors": candidate.sponsors,
         "scored_by": candidate.scored_by,
+        # Integrity state travels with the candidate: a role held for metadata
+        # review must still be held when a later `promote` resolves this key.
+        "quarantine_reason": candidate.quarantine_reason,
+        "review_flags": list(candidate.review_flags),
+        "attribution_rejects": candidate.attribution_rejects,
+        "duplicate_keys": list(candidate.duplicate_keys),
+        "collapsed_into": candidate.collapsed_into,
     }
 
 
@@ -61,6 +68,11 @@ def _candidate_from_dict(payload: dict) -> Candidate:
         resume_baseline=payload.get("resume_baseline", ""),
         sponsors=bool(payload.get("sponsors")),
         scored_by=payload.get("scored_by", "deterministic"),
+        quarantine_reason=payload.get("quarantine_reason", ""),
+        review_flags=tuple(payload.get("review_flags") or ()),
+        attribution_rejects=int(payload.get("attribution_rejects") or 0),
+        duplicate_keys=tuple(payload.get("duplicate_keys") or ()),
+        collapsed_into=payload.get("collapsed_into", ""),
     )
 
 

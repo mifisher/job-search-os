@@ -19,9 +19,9 @@ locations:
     - US
     - United States
   home_metro:
-    - Los Angeles      # trailing comment
+    - Seattle      # trailing comment
   relocation_metros:
-    - Chicago
+    - Denver
   international:
     - Canada
 
@@ -61,7 +61,7 @@ class ParserTests(unittest.TestCase):
         data = parse_yaml_subset(SAMPLE)
         self.assertEqual(data["work_authorization"], ["United States"])
         self.assertEqual(data["locations"]["remote_scope"], ["US", "United States"])
-        self.assertEqual(data["locations"]["home_metro"], ["Los Angeles"])
+        self.assertEqual(data["locations"]["home_metro"], ["Seattle"])
 
     def test_strips_trailing_comments_but_not_hashes_in_words(self):
         data = parse_yaml_subset("skills:\n  - C# development\n  - Python  # a note\n")
@@ -99,7 +99,7 @@ class LoadConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             c = load_config(self._repo(tmp))
             self.assertEqual(c.work_authorization, ["United States"])
-            self.assertEqual(c.home_metro, ["Los Angeles"])
+            self.assertEqual(c.home_metro, ["Seattle"])
             self.assertEqual([f.name for f in c.families], ["ai_deployment", "product"])
             self.assertEqual(c.limit, 25)
             self.assertEqual(c.time_budget, 600.0)

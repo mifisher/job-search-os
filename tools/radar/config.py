@@ -137,6 +137,9 @@ class RadarConfig:
     context_files: list[str]
     limit: int
     time_budget: float
+    # Optional `scoring.evidence` block. Absent means the attribution gate is
+    # off and model scoring behaves exactly as it did before the gate existed.
+    evidence: dict = field(default_factory=dict)
 
     def baseline_for(self, family_name: str) -> str:
         for family in self.families:
@@ -202,6 +205,7 @@ def load_config(repo_root: Path) -> RadarConfig:
         companies=companies,
         models=_as_list(scoring.get("models")),
         context_files=_as_list(scoring.get("context_files")),
+        evidence=scoring.get("evidence") if isinstance(scoring.get("evidence"), dict) else {},
         limit=int(scoring.get("limit", 40) or 40),
         time_budget=float(scoring.get("time_budget", 900) or 900),
     )

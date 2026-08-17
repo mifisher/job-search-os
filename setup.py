@@ -73,15 +73,16 @@ DEFAULT_MODELS = [
     "nvidia/nemotron-3-ultra-550b-a55b:free",
 ]
 
+# Placeholders, not suggestions. A starter list of real employers is somebody
+# else's target list, and the failure mode is quiet: it scans boards you never
+# chose and fills your briefing with roles you did not ask for. These slugs
+# resolve to nothing, so `radar verify` fails loudly until you replace them.
 STARTER_BOARDS = [
-    ("Anthropic", "greenhouse", "anthropic"),
-    ("OpenAI", "ashby", "openai"),
-    ("Databricks", "greenhouse", "databricks"),
-    ("Stripe", "greenhouse", "stripe"),
-    ("Figma", "greenhouse", "figma"),
-    ("Notion", "ashby", "notion"),
-    ("Linear", "ashby", "linear"),
-    ("Spotify", "lever", "spotify"),
+    ("Acme Robotics", "greenhouse", "acmerobotics"),
+    ("Globex", "ashby", "globex"),
+    ("Initech", "lever", "initech"),
+    ("Northwind Analytics", "greenhouse", "northwindanalytics"),
+    ("Contoso Health", "ashby", "contosohealth"),
 ]
 
 

@@ -16,8 +16,8 @@ def config(**overrides) -> RadarConfig:
     base = dict(
         work_authorization=["United States"],
         remote_scope=["US", "U.S.", "USA", "United States"],
-        home_metro=["Los Angeles", "Santa Monica"],
-        relocation_metros=["Chicago", "Atlanta"],
+        home_metro=["Seattle", "Bellevue"],
+        relocation_metros=["Denver", "Austin"],
         international=["Canada", "Vancouver", "Australia", "Sydney", "Melbourne", "Singapore"],
         families=[
             RoleFamily(
@@ -105,12 +105,12 @@ class LocationTierTests(unittest.TestCase):
 
     def test_home_metro_ranks_below_remote(self):
         # Remote-first by default: an on-site home role sits under remote.
-        self.assertEqual(self.f.location_tier("Los Angeles, CA"), 8)
-        self.assertLess(self.f.location_tier("Los Angeles, CA"),
+        self.assertEqual(self.f.location_tier("Seattle, CA"), 8)
+        self.assertLess(self.f.location_tier("Seattle, CA"),
                         self.f.location_tier("Remote - US"))
 
     def test_relocation_metros(self):
-        for location in ("Chicago, IL", "Atlanta, GA"):
+        for location in ("Denver, CO", "Austin, GA"):
             self.assertEqual(self.f.location_tier(location), 6, location)
 
     def test_country_scoped_remote_is_not_workable_remote(self):
@@ -134,7 +134,7 @@ class LocationTierTests(unittest.TestCase):
     def test_the_full_ordering(self):
         self.assertEqual(
             [self.f.location_tier(x) for x in
-             ("Remote - US", "Los Angeles, CA", "Chicago, IL",
+             ("Remote - US", "Seattle, CA", "Denver, CO",
               "Australia (Remote)", "Sydney, Australia", "London, UK")],
             [10, 8, 6, 4, 3, 0])
 
@@ -142,7 +142,7 @@ class LocationTierTests(unittest.TestCase):
         # A different search: home is Berlin, no international appetite.
         other = filters(home_metro=["Berlin"], relocation_metros=[], international=[])
         self.assertEqual(other.location_tier("Berlin, Germany"), 8)
-        self.assertEqual(other.location_tier("Los Angeles, CA"), 0)
+        self.assertEqual(other.location_tier("Seattle, CA"), 0)
         self.assertEqual(other.location_tier("Sydney, Australia"), 0)
 
 
@@ -151,7 +151,7 @@ class VisaTests(unittest.TestCase):
         f = filters()
         self.assertTrue(f.requires_visa("Singapore"))
         self.assertTrue(f.requires_visa("Australia (Remote)"))
-        self.assertFalse(f.requires_visa("Chicago, IL"))
+        self.assertFalse(f.requires_visa("Denver, CO"))
         self.assertFalse(f.requires_visa("Remote - US"))
 
 
